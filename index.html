@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Open Bible Reader</title>
+    <style>
+        body { font-family: 'Georgia', serif; line-height: 1.8; color: #2c3e50; background-color: #f9f8f6; margin: 0; padding: 12px; }
+        .container { max-width: 600px; margin: 10px auto; background: #ffffff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.04); }
+        .controls { display: flex; flex-direction: column; gap: 10px; margin-bottom: 25px; }
+        .selector-row, .button-row { display: flex; gap: 8px; width: 100%; }
+        select { flex: 1; padding: 14px; font-size: 16px; border: 1px solid #dcdde1; border-radius: 8px; background: #fff; -webkit-appearance: none; }
+        button { flex: 1; padding: 14px; font-family: sans-serif; font-weight: bold; font-size: 16px; border: none; border-radius: 8px; cursor: pointer; }
+        #loadBtn { background-color: #2e7d32; color: white; }
+        #shareBtn { background-color: #37474f; color: white; }
+        h1 { font-family: sans-serif; font-size: 26px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .verse-num { font-size: 11px; vertical-align: super; color: #95a5a6; margin-right: 6px; font-weight: bold; }
+        footer { margin-top: 40px; text-align: center; font-size: 12px; color: #bdc3c7; border-top: 1px solid #eee; padding-top: 20px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="controls">
+        <div class="selector-row">
+            <select id="bookSelect">
+                <option value="GEN">Genesis</option>
+                <option value="EXO">Exodus</option>
+                <option value="MAT">Matthew</option>
+                <option value="JHN">John</option>
+                <option value="ROM">Romans</option>
+            </select>
+            <select id="chapterSelect"></select>
+        </div>
+        <div class="button-row">
+            <button id="loadBtn">Read</button>
+            <button id="shareBtn">🔗 Share</button>
+        </div>
+    </div>
+    <div id="readerDisplay">
+        <h1 id="chapterTitle">Loading...</h1>
+        <div id="chapterContent"></div>
+    </div>
+    <footer>Designed by Elrich | Powered by Free Use Bible API</footer>
+</div>
+<script>
+    const chapterCounts = { GEN: 50, EXO: 40, MAT: 28, JHN: 21, ROM: 16 };
+    const bookSelect = document.getElementById('bookSelect');
+    const chapterSelect = document.getElementById('chapterSelect');
+    function populateChapters() {
+        const total = chapterCounts[bookSelect.value];
+        chapterSelect.innerHTML = "";
+        for (let i = 1; i <= total; i++) {
+            let opt = document.createElement('option');
+            opt.value = i; opt.textContent = `Chapter ${i}`;
+            chapterSelect.appendChild(opt);
+        }
+    }
+    async function fetchBibleText() {
+        const book = bookSelect.value;
+        const chapter = chapterSelect.value;
+        try {
+            const res = await fetch(`https://bible.helloao.org/api/BSB/${book}/${chapter}.json`);
+            const data = await res.json();
+            document.getElementById('chapterContent').innerHTML = "";
+            data.chapter.content.forEach(p => {
+                if (p.type === "p") {
+                    let pEl = document.createElement('p');
+                    p.content.forEach(item => {
+                        if (item.type === "verse-number") {
+                            let span = document.createElement('span');
+                            span.className = "verse-num"; span.textContent = item.number;
+                            pEl.appendChild(span);
+                        } else if (item.text) pEl.appendChild(document.createTextNode(item.text));
+                    });
+                    document.getElementById('chapterContent').appendChild(pEl);
+                }
+            });
+            document.getElementById('chapterTitle').textContent = `${bookSelect.options[bookSelect.selectedIndex].text} ${chapter}`;
+        } catch (e) { document.getElementById('chapterContent').innerHTML = "Error loading. Try again!"; }
+    }
+    bookSelect.addEventListener('change', populateChapters);
+    document.getElementById('loadBtn').addEventListener('click', fetchBibleText);
+    populateChapters();
+    fetchBibleText();
+</script>
+</body>
+</html>
